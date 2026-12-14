@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>السفاح للمزادات | Al-Saffah Auctions</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #0b0f17;
+      color: #f8fafc;
+    }
+    .glass {
+      background: rgba(20, 27, 41, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg">
+          س
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-amber-400 leading-tight">السفاح للمزادات</h1>
+          <p class="text-xs text-slate-400">Al-Saffah Auctions • مركبات، لوحات مميزة، بضائع</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="apiStatusBadge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>جاري الفحص...</span>
+        </div>
+        <button onclick="openCreateModal()" class="gold-gradient text-slate-950 font-bold px-4 py-2 rounded-xl text-sm hover:opacity-95 transition cursor-pointer">
+          + إضافة مزاد
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Connection & Wallet Bar -->
+  <section class="max-w-7xl w-full mx-auto px-4 pt-5">
+    <div class="glass rounded-2xl p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      <div class="lg:col-span-6">
+        <label class="block text-xs text-slate-400 mb-1">رابط الخادم المباشر (Render Backend URL)</label>
+        <div class="flex gap-2">
+          <input
+            id="apiBaseInput"
+            type="url"
+            dir="ltr"
+            placeholder="https://alsaffah.onrender.com"
+            class="w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-amber-300 focus:outline-none focus:border-amber-400 text-left"
+          />
+          <button onclick="saveApiUrl()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold shrink-0 cursor-pointer">
+            اتصال
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4">
+        <label class="block text-xs text-slate-400 mb-1">اسم المزايد / المحفظة</label>
+        <div class="flex gap-2">
+          <input
+            id="bidderNameInput"
+            type="text"
+            value="مطلق"
+            class="w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+          />
+          <button onclick="refreshAll()" class="bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 px-3.5 py-2 rounded-xl text-sm font-bold shrink-0 cursor-pointer">
+            تحديث
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 bg-slate-950/70 border border-amber-500/25 rounded-xl p-3 text-center">
+        <div class="text-[11px] text-slate-400">رصيد التأمين</div>
+        <div id="walletBalanceDisplay" class="text-lg font-extrabold text-amber-400 mt-0.5">1,000 د.أ</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filter Tabs -->
+  <section class="max-w-7xl w-full mx-auto px-4 pt-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2" id="categoryTabs">
+        <button data-cat="all" onclick="setCategory('all')" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold gold-gradient text-slate-950 cursor-pointer">الكل</button>
+        <button data-cat="vehicles" onclick="setCategory('vehicles')" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 cursor-pointer">المركبات</button>
+        <button data-cat="plates" onclick="setCategory('plates')" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 cursor-pointer">اللوحات المميزة</button>
+        <button data-cat="goods" onclick="setCategory('goods')" class="cat-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 cursor-pointer">البضائع والمعدات</button>
+      </div>
+      <div id="auctionsCount" class="text-xs text-slate-400">عدد المزادات: 0</div>
+    </div>
+  </section>
+
+  <!-- Auctions Grid -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+    <div id="auctionsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+  </main>
+
+  <!-- Create Auction Modal -->
+  <div id="createModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-2xl p-6 border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-extrabold text-amber-400">إنشاء مزاد جديد</h2>
+        <button onclick="closeCreateModal()" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="submitNewAuction(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">عنوان المزاد</label>
+          <input id="auctionTitle" type="text" required placeholder="مثال: لوحة مميزة 1-77 أو مركبة دفع رباعي" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">التصنيف</label>
+            <select id="auctionCategory" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="vehicles">المركبات (vehicles)</option>
+              <option value="plates">اللوحات المميزة (plates)</option>
+              <option value="goods">البضائع والمعدات (goods)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">السعر الابتدائي (د.أ)</label>
+            <input id="auctionStartPrice" type="number" step="0.01" min="1" required value="500" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">مبلغ التأمين المطلوب (د.أ)</label>
+            <input id="auctionDeposit" type="number" step="0.01" min="0" required value="50" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">الحد الأدنى لزيادة المزايدة (د.أ)</label>
+            <input id="auctionMinStep" type="number" step="0.01" min="1" required value="25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">مدة المزاد بالدقائق</label>
+          <input id="auctionDuration" type="number" min="1" max="10080" required value="60" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-bold cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl gold-gradient text-slate-950 text-sm font-extrabold cursor-pointer">نشر المزاد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-bold shadow-2xl border"></div>
+
+  <script>
+    const STORAGE_URL_KEY = "alsaffah_api_base_url";
+    const STORAGE_WALLET_KEY = "alsaffah_wallet_balance";
+
+    let currentCategory = "all";
+    let auctionsCache = [];
+
+    function getApiBase() {
+      return (localStorage.getItem(STORAGE_URL_KEY) || "").trim().replace(/\/+$/, "");
+    }
+
+    function getWalletBalance() {
+      const val = parseFloat(localStorage.getItem(STORAGE_WALLET_KEY));
+      return Number.isFinite(val) ? val : 1000;
+    }
+
+    function setWalletBalance(val) {
+      localStorage.setItem(STORAGE_WALLET_KEY, String(Math.max(0, Number(val))));
+      renderWallet();
+    }
+
+    function renderWallet() {
+      document.getElementById("walletBalanceDisplay").textContent =
+        `${getWalletBalance().toLocaleString("en-US", { maximumFractionDigits: 2 })} د.أ`;
+    }
+
+    function showToast(message, type = "info") {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.className = "fixed bottom-5 left-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-bold shadow-2xl border block";
+      if (type === "success") {
+        toast.classList.add("bg-emerald-950/95", "text-emerald-200", "border-emerald-500/50");
+      } else if (type === "error") {
+        toast.classList.add("bg-rose-950/95", "text-rose-200", "border-rose-500/50");
+      } else {
+        toast.classList.add("bg-slate-900/95", "text-amber-200", "border-amber-500/40");
+      }
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 4000);
+    }
+
+    function saveApiUrl() {
+      const raw = document.getElementById("apiBaseInput").value.trim().replace(/\/+$/, "");
+      if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
+        showToast("أدخل رابطاً صحيحاً يبدأ بـ https://", "error");
+        return;
+      }
+      localStorage.setItem(STORAGE_URL_KEY, raw);
+      showToast("تم حفظ رابط الخادم وجاري الاتصال...", "success");
+      refreshAll();
+    }
+
+    async function checkServerHealth() {
+      const badge = document.getElementById("apiStatusBadge");
+      const base = getApiBase();
+      if (!base) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>أدخل رابط Render</span>`;
+        return false;
+      }
+      try {
+        const res = await fetch(`${base}/`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        badge.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 flex items-center gap-2";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>متصل مباشر (Online)</span>`;
+        return true;
+      } catch (err) {
+        badge.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-rose-950/80 text-rose-300 border border-rose-500/40 flex items-center gap-2";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>تعذر الاتصال بالخادم</span>`;
+        return false;
+      }
+    }
+
+    function extractAuctionsList(data) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.auctions)) return data.auctions;
+      if (data && Array.isArray(data.items)) return data.items;
+      if (data && Array.isArray(data.data)) return data.data;
+      return [];
+    }
+
+    async function fetchAuctions() {
+      const base = getApiBase();
+      if (!base) {
+        auctionsCache = [];
+        renderAuctions();
+        return;
+      }
+
+      const endpoints = ["/auctions", "/api/auctions", "/items"];
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(`${base}${ep}`, { cache: "no-store" });
+          if (res.ok) {
+            const json = await res.json();
+            auctionsCache = extractAuctionsList(json);
+            renderAuctions();
+            return;
+          }
+        } catch (_) {}
+      }
+      auctionsCache = [];
+      renderAuctions();
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll(".cat-btn").forEach((btn) => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? "cat-btn px-4 py-2 rounded-xl text-sm font-bold gold-gradient text-slate-950 cursor-pointer"
+          : "cat-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 cursor-pointer";
+      });
+      renderAuctions();
+    }
+
+    function categoryLabel(cat) {
+      if (cat === "vehicles") return "مركبات";
+      if (cat === "plates") return "لوحات مميزة";
+      if (cat === "goods") return "بضائع ومعدات";
+      return cat || "عام";
+    }
+
+    function formatRemaining(endTimeStr) {
+      if (!endTimeStr) return "مباشر";
+      const diff = new Date(endTimeStr).getTime() - Date.now();
+      if (!Number.isFinite(diff)) return "مباشر";
+      if (diff <= 0) return "انتهى الوقت";
+      const totalSec = Math.floor(diff / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderAuctions() {
+      const grid = document.getElementById("auctionsGrid");
+      const filtered = currentCategory === "all"
+        ? auctionsCache
+        : auctionsCache.filter((a) => (a.category || "").toLowerCase() === currentCategory);
+
+      document.getElementById("auctionsCount").textContent = `عدد المزادات: ${filtered.length}`;
+
+      if (!getApiBase()) {
+        grid.innerHTML = `
+          <div class="col-span-full glass rounded-2xl p-8 text-center">
+            <p class="text-base font-bold text-amber-300 mb-2">أدخل رابط الخادم الخاص بك على Render للبدء</p>
+            <p class="text-sm text-slate-400">مثال: https://alsaffah.onrender.com ثم اضغط "اتصال".</p>
+          </div>`;
+        return;
+      }
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full glass rounded-2xl p-8 text-center">
+            <p class="text-base font-bold text-slate-200 mb-2">لا توجد مزادات معروضة في هذا القسم حالياً</p>
+            <p class="text-sm text-slate-400 mb-4">يمكنك إضافة مزاد جديد مباشرة عبر زر "+ إضافة مزاد".</p>
+            <button onclick="openCreateModal()" class="gold-gradient text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
+              + إضافة مزاد جديد
+            </button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => {
+        const id = item.id ?? item.auction_id ?? "";
+        const title = item.title ?? item.name ?? `مزاد #${id}`;
+        const currentPrice = Number(item.current_price ?? item.highest_bid ?? item.starting_price ?? 0);
+        const minStep = Number(item.min_increment ?? item.bid_increment ?? 25);
+        const deposit = Number(item.deposit_amount ?? item.security_deposit ?? 0);
+        const endTime = item.end_time ?? item.ends_at ?? null;
+        const suggestedBid = currentPrice + minStep;
+
+        return `
+          <div class="glass rounded-2xl p-5 flex flex-col justify-between border border-slate-800 hover:border-amber-500/40 transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  ${categoryLabel(item.category)}
+                </span>
+                <span class="auction-timer px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-200 border border-slate-700" data-end="${endTime || ""}" dir="ltr">
+                  ${formatRemaining(endTime)}
+                </span>
+              </div>
+
+              <h3 class="text-lg font-extrabold text-white mb-2">${title}</h3>
+
+              <div class="grid grid-cols-2 gap-2.5 bg-slate-950/70 rounded-xl p-3 border border-slate-800/80 mb-4">
+                <div>
+                  <div class="text-[11px] text-slate-400">السعر الحالي</div>
+                  <div class="text-base font-extrabold text-amber-400">${currentPrice.toLocaleString("en-US")} د.أ</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-400">التأمين المطلوب</div>
+                  <div class="text-base font-bold text-slate-200">${deposit.toLocaleString("en-US")} د.أ</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex gap-2">
+                <input
+                  id="bidInput-${id}"
+                  type="number"
+                  step="0.01"
+                  value="${suggestedBid}"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                />
+                <button
+                  onclick="placeBid('${id}', ${currentPrice}, ${minStep}, ${deposit})"
+                  class="gold-gradient text-slate-950 font-extrabold px-4 py-2 rounded-xl text-sm shrink-0 hover:opacity-95 cursor-pointer"
+                >
+                  زايد الآن
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function placeBid(auctionId, currentPrice, minStep, depositRequired) {
+      const base = getApiBase();
+      if (!base) {
+        showToast("يرجى إدخال رابط الخادم أولاً", "error");
+        return;
+      }
+
+      const bidder = (document.getElementById("bidderNameInput").value || "مزايد").trim();
+      const inputEl = document.getElementById(`bidInput-${auctionId}`);
+      const amount = parseFloat(inputEl ? inputEl.value : 0);
+
+      if (!Number.isFinite(amount) || amount < currentPrice + minStep) {
+        showToast(`الحد الأدنى للمزايدة هو ${(currentPrice + minStep).toLocaleString("en-US")} د.أ`, "error");
+        return;
+      }
+
+      const wallet = getWalletBalance();
+      if (depositRequired > 0 && wallet < depositRequired) {
+        showToast("رصيد التأمين في المحفظة غير كافٍ لإتمام المزايدة", "error");
+        return;
+      }
+
+      const bidEndpoints = [
+        `/auctions/${auctionId}/bid`,
+        `/api/auctions/${auctionId}/bid`,
+        `/bids`
+      ];
+
+      for (const ep of bidEndpoints) {
+        try {
+          const payload = ep === "/bids"
+            ? { auction_id: Number(auctionId) || auctionId, bidder_name: bidder, amount }
+            : { bidder_name: bidder, amount };
+
+          const res = await fetch(`${base}${ep}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (res.ok) {
+            showToast("تم تسجيل مزايدتك بنجاح!", "success");
+            await fetchAuctions();
+            return;
+          }
+        } catch (_) {}
+      }
+
+      showToast("تعذر إرسال المزايدة — تأكد من مسار المزايدة في الخادم (/docs)", "error");
+    }
+
+    function openCreateModal() {
+      if (!getApiBase()) {
+        showToast("أدخل رابط Render واضغط اتصال أولاً", "error");
+        return;
+      }
+      const modal = document.getElementById("createModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeCreateModal() {
+      const modal = document.getElementById("createModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function submitNewAuction(e) {
+      e.preventDefault();
+      const base = getApiBase();
+      const title = document.getElementById("auctionTitle").value.trim();
+      const category = document.getElementById("auctionCategory").value;
+      const starting_price = parseFloat(document.getElementById("auctionStartPrice").value);
+      const deposit_amount = parseFloat(document.getElementById("auctionDeposit").value);
+      const min_increment = parseFloat(document.getElementById("auctionMinStep").value);
+      const duration_minutes = parseInt(document.getElementById("auctionDuration").value, 10);
+
+      const createEndpoints = ["/auctions", "/api/auctions", "/items"];
+      for (const ep of createEndpoints) {
+        try {
+          const res = await fetch(`${base}${ep}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title,
+              category,
+              starting_price,
+              deposit_amount,
+              min_increment,
+              duration_minutes
+            })
+          });
+          if (res.ok) {
+            closeCreateModal();
+            e.target.reset();
+            showToast("تم نشر المزاد الجديد بنجاح!", "success");
+            await fetchAuctions();
+            return;
+          }
+        } catch (_) {}
+      }
+
+      showToast("تعذر إنشاء المزاد — تحقق من نقاط النهاية في /docs", "error");
+    }
+
+    async function refreshAll() {
+      renderWallet();
+      await checkServerHealth();
+      await fetchAuctions();
+    }
+
+    setInterval(() => {
+      document.querySelectorAll(".auction-timer").forEach((el) => {
+        const end = el.dataset.end;
+        if (end) el.textContent = formatRemaining(end);
+      });
+    }, 1000);
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const savedUrl = getApiBase();
+      if (savedUrl) {
+        document.getElementById("apiBaseInput").value = savedUrl;
+      }
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
